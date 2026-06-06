@@ -1,0 +1,94 @@
+data:
+  # Training resolution (half native for GPU memory)
+  img_height: 540
+  img_width: 960
+  # Native emulator resolution
+  native_height: 1920
+  native_width: 1080
+  display_dpi: 420
+  num_workers: 4
+  batch_size: 16
+  pin_memory: true
+  train_manifest: data/manifests/train.jsonl
+  val_manifest:   data/manifests/val.jsonl
+  test_manifest:  data/manifests/test.jsonl
+
+model:
+  backbone: resnet18    # resnet18 | vit_b_16
+  pretrained: true
+  d_gest: 256           # gesture embedding dimension
+  gesture_types: 3      # tap=0, swipe=1, long_press=2
+
+loss:
+  lambda_ssim: 0.1
+  lambda_perceptual: 0.01
+  lambda_ocr: 0.05      # set 0 to disable OCR-aware display loss
+  # Normalised y coords of calculator display region
+  display_y0: 0.02
+  display_y1: 0.20
+
+training:
+  epochs: 50
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  scheduler: cosine     # cosine | step
+  warmup_epochs: 5
+  grad_clip: 1.0
+  checkpoint_dir: checkpoints/
+  log_dir: logs/
+  log_every_n_steps: 50
+  val_every_n_epochs: 1
+  seed: 42
+
+evaluation:
+  # Normalised display-region bounding box for OCR check
+  display_y0: 0.02
+  display_y1: 0.20
+  display_x0: 0.0
+  display_x1: 1.0
+  # Latency profiler settings
+  n_warmup: 20
+  n_eval: 200
+
+export:
+  output_path: exported/neural_runtime.onnx
+  opset_version: 17
+  dynamic_batch: true
+
+# Android emulator data generation
+generation:
+  emulator_serial: emulator-5554
+  package: com.google.android.calculator
+  activity: com.android.calculator2.Calculator
+  screen_width: 1080
+  screen_height: 1920
+  dpi: 420
+  n_sequences: 13000      # 10000 train / 1500 val / 1500 test
+  min_seq_len: 5
+  max_seq_len: 30
+  tap_delay_ms: 150       # ms to wait after each tap before capture
+  output_dir: data/raw/
+  seed: 42
+  # Button centre coordinates (x, y) at 1080×1920.
+  # Verify against your emulator layout before generating.
+  button_layout:
+    "0":   [390, 1700]
+    "1":   [130, 1550]
+    "2":   [390, 1550]
+    "3":   [650, 1550]
+    "4":   [130, 1400]
+    "5":   [390, 1400]
+    "6":   [650, 1400]
+    "7":   [130, 1250]
+    "8":   [390, 1250]
+    "9":   [650, 1250]
+    ".":   [130, 1700]
+    "+":   [910, 1550]
+    "-":   [910, 1400]
+    "*":   [910, 1250]
+    "/":   [910, 1100]
+    "=":   [650, 1700]
+    "DEL": [910,  800]
+    "C":   [390,  800]
+    "(":   [130,  950]
+    ")":   [390,  950]
